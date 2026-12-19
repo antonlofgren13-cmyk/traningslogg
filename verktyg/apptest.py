@@ -43,11 +43,12 @@ TESTER = r"""<script>setTimeout(()=>{
   t('rekordboken visar bara övningar som används', ()=>{const n=(glRecHtml().match(/class="glrr/g)||[]).length;return n>0&&n<60||n;});
 
   // iPhone: den osynliga haptiketiketten ovanpå knapparna får inte svälja trycken
-  t('iPhone: plusknappen skickar formuläret och förslag går att trycka på', ()=>{ if(!IS_IOS) return true;
+  t('iPhone: förslag går att trycka på', ()=>{ if(!IS_IOS) return true;
     startPass(null);renderGymMode();const i=$('#glAddName');i.value='Deadlift';addHaptics();const lab=document.querySelector('#glAdd .hx');if(!lab)return 'ingen etikett';
-    let sub=0;$('#glAdd').requestSubmit=()=>sub++;lab.click();const st=window.setTimeout;
+    $('#glAdd').requestSubmit=()=>{window.__plus=(window.__plus||0)+1;};lab.click();
     i.value='dips';i.dispatchEvent(new Event('input',{bubbles:true}));addHaptics();document.querySelector('#glSug .hx').click();const n=gymCur.ex.length;gymCur=null;saveCur();gymView='home';renderGymMode();return n===1||n;});
-  fetch('http://127.0.0.1:%PORT%/',{method:'POST',mode:'no-cors',body:ut.join('\n')});
+  setTimeout(()=>{ t('iPhone: plusknappen skickar formuläret en gång', ()=>!IS_IOS||window.__plus===1||String(window.__plus));
+  fetch('http://127.0.0.1:%PORT%/',{method:'POST',mode:'no-cors',body:ut.join('\n')}); }, 50);
 },1500);</script>"""
 s = SRC.read_text(encoding="utf-8")
 if "--ios" in sys.argv:

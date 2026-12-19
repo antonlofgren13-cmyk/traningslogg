@@ -47,18 +47,25 @@ svg{width:1em;height:1em;display:block;fill:none;stroke:currentColor;stroke-widt
 h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
 .round{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;font-size:22px}
 .card{border-radius:28px;padding:14px;margin-bottom:13px}
+.name{font-weight:600;display:block;font-size:16.5px}
+.meta{color:var(--muted);font-size:13.5px;display:flex;align-items:center;gap:6px;margin-top:1px}
 .chev{margin-left:auto;color:var(--faint);font-size:15px;transition:transform .3s cubic-bezier(.3,1.4,.6,1);padding:0 4px}
 .chev.up{transform:rotate(90deg)}
+.art{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.1) center/cover;display:grid;place-items:center;font-size:28px;flex:none;color:var(--muted)}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%) translateY(-30px) scale(.9);padding:10px 18px;border-radius:99px;opacity:0;transition:.35s cubic-bezier(.3,1.4,.6,1);pointer-events:none;font-size:15px;font-weight:600;z-index:20;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
 .glass{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 38%,rgba(255,255,255,.035) 70%,rgba(255,255,255,.07));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 1px rgba(255,255,255,.06),inset 0 0 22px rgba(140,170,220,.06),0 16px 36px rgba(2,8,20,.45)}
 .glass::before{background:linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 30%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.22))}
-.round{background:radial-gradient(120% 120% at 30% 12%,rgba(255,255,255,.30),rgba(255,255,255,.08) 45%,rgba(255,255,255,.035));
+.round,.art{background:radial-gradient(120% 120% at 30% 12%,rgba(255,255,255,.30),rgba(255,255,255,.08) 45%,rgba(255,255,255,.035));
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.50),inset 0 -3px 6px rgba(0,0,0,.30),inset 0 0 0 1px rgba(255,255,255,.10),
     0 8px 18px rgba(2,8,20,.50),0 2px 4px rgba(2,8,20,.35)}
 .round:active{box-shadow:inset 0 2px 6px rgba(0,0,0,.40),inset 0 -1px 1px rgba(255,255,255,.15),0 3px 8px rgba(2,8,20,.40)}
-.gymcard,.glnow,.glrecbtn,.glresume{transition:transform .42s cubic-bezier(.3,1.27,.5,1)}
+.tventry,.gymcard{transition:transform .42s cubic-bezier(.3,1.27,.5,1)}
+.tventry{display:flex;align-items:center;gap:14px;width:100%;border:0;text-align:left;color:var(--text);padding:14px}
+.tventry .art{width:48px;height:48px;border-radius:14px;font-size:24px}
+.tvsum{flex:1;min-width:0}
+.tvsum .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tvhead{display:flex;align-items:center;gap:14px;margin:18px 2px 18px}
 .tvhead h1{font-size:32px;margin:0}
 .tvhead .round svg{font-size:22px}
@@ -86,18 +93,19 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
 .ggrid i.g4,.gkey i.g4{background:#216e39}
 .ggrid i.now{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
 .glegend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:11.5px;color:var(--muted)}
-.glnow{border:0;border-radius:16px;color:var(--text);text-align:left;
-  background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(2,8,20,.18)}
-.glnow{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 2px;padding:12px 14px;box-shadow:inset 3px 0 0 var(--green),inset 0 1px 0 rgba(255,255,255,.18)}
-.glnow>span{flex:1;display:flex;flex-direction:column}
-.glnow b{font-weight:600;font-size:16.5px}
-.glnow small{font-size:12.5px;color:var(--muted)}
-.glnow em{font-style:normal;font-weight:600;font-size:13.5px;padding:7px 13px;border-radius:99px;background:var(--green);color:#fff}
+.glcard{padding:14px;border-radius:28px;margin-bottom:13px}
+.glhead{display:flex;flex-direction:column}
+.glhead b{font-size:16.5px;font-weight:600}
+.glhead span{font-size:13.5px;color:var(--muted)}
+.glgo{font-style:normal;font-weight:600;font-size:13.5px;padding:7px 13px;border-radius:99px;background:var(--green);color:#fff}
+.glhist{margin-top:24px}
 .gbody{display:flex;justify-content:center;gap:26px;margin:14px 0 4px;padding:6px 0 2px;border-radius:18px;
   background:radial-gradient(ellipse 62% 58% at 50% 46%,rgba(255,255,255,.07),transparent 72%)}
 .gbody>span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
-.gm{width:92px;height:auto;color:var(--text);stroke:none;filter:drop-shadow(0 6px 10px rgba(2,8,20,.25))}
+.gm{width:100px;height:auto;color:var(--text);stroke:none;filter:drop-shadow(0 6px 10px rgba(2,8,20,.25))}
 .gmdefs{position:absolute;width:0;height:0}
+.glcard .gm{width:98px}
+.glcard .gbody{margin-top:10px}
 .gm .b{fill:url(#gmB)}
 .gm .m0{fill:var(--text);fill-opacity:.13}
 .gm .m1{fill:url(#gm1)}
@@ -122,11 +130,6 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
 .glrest.done .rt b{color:var(--green)}
 #gymBody{padding-bottom:84px}
 @keyframes glpop{50%{transform:scale(1.18)}}
-.glmap{padding:12px}
-.glrecbtn{display:flex;align-items:center;width:100%;border:0;text-align:left;color:var(--text);padding:14px}
-.glrecbtn>span:first-child{flex:1;display:flex;flex-direction:column}
-.glrecbtn b{font-weight:600}
-.glrecbtn small{font-size:12.5px;color:var(--muted)}
 .glrecsum{font-size:13px;color:var(--muted);margin:0 4px 12px}
 .glrec{padding:4px 14px}
 .glrh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--text);padding:12px 0;text-align:left}
@@ -141,9 +144,6 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
 .glrr em{font-style:normal;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .glrr.no{opacity:.5}
 .glrr.no em{font-weight:400}
-.glhd{display:flex;align-items:center}
-.glhd button{margin-left:auto;border:0;background:none;color:var(--text);font:inherit;font-size:13px;text-transform:none;letter-spacing:0}
-.glresume{margin:0 0 10px}
 .glpill{flex:none;border:0;border-radius:99px;padding:7px 13px;margin-right:12px;font-size:13px;font-weight:600;background:rgba(255,255,255,.1);color:var(--text)}
 .gltb .gl2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--faint);font-size:12px;margin-top:2px}
 .glitem.bk{padding:0 0 0 12px;margin-bottom:10px}
@@ -204,7 +204,6 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
 .hx{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;display:block!important;
   opacity:0!important;z-index:4;border-radius:inherit;cursor:pointer;transform:none!important}
 .hx input{position:fixed!important;left:-200px!important;top:0!important;width:51px;height:31px;margin:0;opacity:0;pointer-events:none}
-.shophead{font-size:13px;font-weight:600;color:var(--muted);margin:18px 4px 8px;text-transform:uppercase;letter-spacing:.5px}
 .shopempty{color:var(--muted);text-align:center;padding:30px 0}
 .shopclear{display:block;margin:18px auto 0;border:0;padding:11px 18px;border-radius:99px;color:var(--text);font-weight:600;font-size:14px}
 .shopclear[hidden]{display:none}
@@ -216,6 +215,7 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
   linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 35%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.18))}
 .roominner{padding-top:14px}
 .card{border-radius:20px;margin-bottom:10px}
+.glhome .card{border-radius:28px;margin-bottom:13px}
 [hidden]{display:none!important}
 .glinfo{font-size:12px;color:var(--muted);text-align:center;margin:16px 8px 0}
 button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
@@ -236,13 +236,20 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 <div class="toast glass" id="toast"></div>
 
 <script>
-const APP_VERSION = '1.0.0', APP_URL = new URL('./', location.href).href;
+const APP_VERSION = '1.1.0', APP_URL = new URL('./', location.href).href;
 const $ = s => document.querySelector(s);
 const WDAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
 // Eget prefix: alla sidor på samma github.io-adress delar localStorage
 const store = {
   get(k, d) { try { const v = localStorage.getItem('traningslogg.' + k); return v == null ? d : JSON.parse(v) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('traningslogg.' + k, JSON.stringify(v)); } catch { toast('Kunde inte spara – är lagringen full?'); } }
+};
+// Ikoner i samma stil som SF Symbols
+const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+const I = {
+  gym: svg('<path d="M8 12h8" stroke-width="2.6"/><path d="M6.9 7.6v8.8M17.1 7.6v8.8" stroke-width="3.2"/><path d="M3.2 10.2v3.6M20.8 10.2v3.6" stroke-width="2.4"/>'),
+  trophy: svg('<path d="M8 4.5h8V10a4 4 0 0 1-8 0z"/><path d="M8 6H4.8c0 3 1.2 4.6 3.4 5M16 6h3.2c0 3-1.2 4.6-3.4 5M12 14v3.4M8.8 20h6.4l-.8-2.6H9.6z"/>'),
+  clock: svg('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 2"/>')
 };
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) {
@@ -361,28 +368,28 @@ const GYM_TPL = [
     ['Seated Leg Curl', 3, '10–12'], ['Standing Calf Raise', 3, '10–12'], ['Decline Crunch', 2, '10–12'], ['Long-Lever Plank', 2, '30 s']]]
 ].map(([id, name, ex]) => ({ id, name, ex: ex.map(([n, s, r, note]) => ({ n, s, r, note })) }));
 // Kroppskartan: vänster halva ritas och speglas kring x=100. Kontur, sedan musklerna (id = nyckel i MUSCLES)
-const GM_BASE = 'M100,58 L88,60 L87,71 C78,77 66,78 58,80 C46,82 40,94 40,108 C38,124 36,140 37,158 C33,172 30,192 31,218 C28,228 28,244 34,250 C40,252 42,244 41,232 C42,226 43,222 43,218 C46,196 50,178 52,162 C54,148 55,130 60,116 C62,135 66,152 68,168 C66,182 62,196 62,210 C60,240 62,268 68,290 C68,300 68,306 69,312 C64,330 66,358 72,380 L70,394 C68,404 90,404 88,394 L84,380 C88,356 92,330 88,312 C90,300 92,292 93,284 C96,260 98,236 100,218 Z';
-const GM_ARM = 'M40,166 C36,180 34,196 35,214 L41,214 C44,198 48,182 51,166 C47,168 43,168 40,166 Z';
+const GM_BASE = 'M100,58 L88,60 L86.3,71 C75.8,77 62.4,78 52.9,80 C38.9,82 31,94 31,108 C31,124 29,140 30,158 C26,172 23,192 24,218 C21,228 21,244 27,250 C33,252 35,244 34,232 C35,226 36,222 36,218 C39,196 43,178 45,162 C47,148 48,130 54,116 C57.8,135 66.2,152 71.4,168 C70.4,182 66,196 63.3,210 C60,240 62,268 68,290 C68,300 68,306 69,312 C64,330 66,358 72,380 L70,394 C68,404 90,404 88,394 L84,380 C88,356 92,330 88,312 C90,300 92,292 93,284 C96,260 98,236 100,218 Z';
+const GM_ARM = 'M33,166 C29,180 27,196 28,214 L34,214 C37,198 41,182 44,166 C40,168 36,168 33,166 Z';
 const GM = {
-  fram: [['ovrerygg', 'M88,65 C83,71 75,75 66,78 L84,79 C87,76 88.5,71 88,65 Z'],
-    ['sidoaxel', 'M57,81.5 C47,83.5 41.5,94 41.5,108 C41.5,116 43,122 46,127 C46.5,112 49.5,98 55.5,88.5 Z'],
-    ['framaxel', 'M60,81 C66,81 72,83.5 76,87.5 C68,96 60,108 55,124 C52.5,126 50,127 48,127 C48.5,112 51.5,98 58,89 Z'],
-    ['brost', 'M79,88 C71,96 63.5,107 59.5,119 C68,131 84,134 98,128 L98,86.5 C90,84.5 84,85 79,88 Z'],
-    ['biceps', 'M47.5,130 C42.5,140 41,150 42.5,160 C45.5,163.5 50,163.5 52.5,160 C55,150 56,140 56.5,129 C53,131 50.5,131 47.5,130 Z'], ['underarm', GM_ARM],
-    ['mage', 'M87,134.5 L98,133 L98,150 L86,151 C86,145 86,139.5 87,134.5 Z'], ['mage', 'M86,154 L98,153 L98,170 L86,171 Z'], ['mage', 'M86,174 L98,173 L98,190 L87,191 Z'],
-    ['mage', 'M87,194 L98,193 L98,214 C93,212 89,206 87,194 Z'],
-    ['mage', 'M61.5,124 C66,129 73,132.5 83,135 C82,150 82,170 84,192 C78,190 72,186 68.5,180 C66.5,165 64,145 61.5,124 Z'],
-    ['framlar', 'M63.5,214 C60.5,238 62,264 68.5,288 C72,282 74,270 74,256 C74,240 70,226 63.5,214 Z'],
-    ['framlar', 'M69,209 C79,214 87,226 88.5,244 C89,258 86,272 82,284 C78,276 76.5,264 76.5,250 C76.5,234 74,220 69,209 Z'],
+  fram: [['ovrerygg', 'M87.8,65 C82.1,71 72.9,75 62.4,78 L82.2,79 C85.8,76 87.9,71 87.8,65 Z'],
+    ['sidoaxel', 'M51.4,81.5 C39.6,83.5 32.7,94 32.7,108 C34.5,116 36,122 39,127 C38.5,112 41.9,98 48.8,88.5 Z'],
+    ['framaxel', 'M54.9,81 C61.7,81 68.1,83.5 72.4,87.5 C63.2,96 54,108 48,124 C45.5,126 43,127 41,127 C40.8,112 44.2,98 51.7,89 Z'],
+    ['brost', 'M75.8,88 C66.7,96 58,107 53.4,119 C63.8,131 82.1,134 97.7,128 L97.7,86.5 C88.6,84.5 81.7,85 75.8,88 Z'],
+    ['biceps', 'M40.5,130 C35.5,140 34,150 35.5,160 C38.5,163.5 43,163.5 45.5,160 C48,150 49,140 49.5,129 C46,131 43.5,131 40.5,130 Z'], ['underarm', GM_ARM],
+    ['mage', 'M85.5,134.5 L97.8,133 L98,150 L86,151 C85.3,145 84.8,139.5 85.5,134.5 Z'], ['mage', 'M86.3,154 L98,153 L98.2,170 L87.7,171 Z'], ['mage', 'M87.8,174 L98.2,173 L98.3,190 L88.6,191 Z'],
+    ['mage', 'M88.5,194 L98.2,193 L98,214 C93.2,212 89.6,206 88.5,194 Z'],
+    ['mage', 'M55.8,124 C61.3,129 69.6,132.5 81.1,135 C81.8,150 84.1,170 85.9,192 C80.8,190 75.6,186 72.6,180 C69.6,165 62.3,145 55.8,124 Z'],
+    ['framlar', 'M64.1,214 C60.5,238 62,264 68.5,288 C72,282 74,270 74,256 C74,240 70,226 64.1,214 Z'],
+    ['framlar', 'M70.2,209 C79.3,214 87,226 88.5,244 C89,258 86,272 82,284 C78,276 76.5,264 76.5,250 C76.5,234 74,220 70.2,209 Z'],
     ['framlar', 'M90.5,250 C95,260 95,276 90,290 C86,292 83,291 82,288 C86,278 89,264 90.5,250 Z'],
     ['vader', 'M70.5,317 C66,331 66,347 70,360 C72.5,350 74.5,336 74.5,322 Z'], ['vader', 'M86,316 C90,328 90,344 86,358 C83,348 82,334 82,322 Z']],
-  bak: [['ovrerygg', 'M100,60 C96,64 92,68 88,70 C80,76 70,79 62,81 C72,86 82,92 88,100 C92,112 96,128 100,140 Z'],
-    ['bakaxel', 'M58,81.5 C47,83.5 41.5,94 41.5,108 C42,116 44,122 46,126 C50,112 56,100 65.5,92 C63.5,86 61.5,83 58,81.5 Z'],
-    ['ovrerygg', 'M69,95 C76,97 83,102 87,108 C85,116 80,121 72.5,123 C68.5,116 67,106 69,95 Z'],
-    ['triceps', 'M44,128.5 C40,138 38.5,150 40.5,162 C44,164 48,164 51,162 C52.5,150 53.5,140 54.5,128 C51,130 47,130 44,128.5 Z'], ['underarm', GM_ARM],
-    ['lats', 'M62.5,121 C70,126 79,129.5 88,129 C89,144 90,158 92,172 C86,180 79,186 72,188 C68,168 65,146 62.5,121 Z'],
-    ['landrygg', 'M92,146 C96,154 98,164 98,176 L98,203 C94,203 91.5,201 90.5,198 C91.5,190 94,182 94.5,176 C93.5,166 92.5,156 92,146 Z'],
-    ['sate', 'M100,207 C88,205 75,206 67,212 C62.5,222 64,234 72,242 C82,248 92,248 100,244 Z'],
+  bak: [['ovrerygg', 'M100,60 C96,64 91.8,68 87.5,70 C78.2,76 66.6,79 57.2,81 C67.9,86 79.3,92 86.2,100 C90.8,112 95.4,128 100,140 Z'],
+    ['bakaxel', 'M52.6,81.5 C39.6,83.5 32.7,94 32.7,108 C35,116 37,122 39,126 C42.5,112 49.4,100 60.3,92 C58.1,86 56.2,83 52.6,81.5 Z'],
+    ['ovrerygg', 'M64.3,95 C72.4,97 80.5,102 85,108 C82.8,116 77,121 68.4,123 C63.8,116 62.1,106 64.3,95 Z'],
+    ['triceps', 'M37,128.5 C33,138 31.5,150 33.5,162 C37,164 41,164 44,162 C45.5,150 46.5,140 47.5,128 C44,130 40,130 37,128.5 Z'], ['underarm', GM_ARM],
+    ['lats', 'M56.9,121 C65.6,126 76.1,129.5 86.3,129 C88.4,144 90.5,158 93,172 C87.8,180 81.7,186 75.6,188 C71.4,168 63.6,146 56.9,121 Z'],
+    ['landrygg', 'M91.7,146 C96.1,154 98.2,164 98.3,176 L98.1,203 C94.4,203 92.2,201 91.4,198 C92.6,190 94.8,182 95.2,176 C94.1,166 92.8,156 91.7,146 Z'],
+    ['sate', 'M100,207 C88.7,205 76.4,206 67.8,212 C62.5,222 64,234 72,242 C82,248 92,248 100,244 Z'],
     ['baklar', 'M64.5,248 C62.5,264 65,280 71,294 C76,286 79.5,272 80,254 C75,252 70,250 64.5,248 Z'],
     ['baklar', 'M82.5,252 C82,268 84,282 88.5,294 C93.5,282 96,268 96.5,256 C92,256 87,254 82.5,252 Z'],
     ['vader', 'M70,313 C64,326 66,344 74,352 C78,342 80,328 80,315 C76,312.5 73,312 70,313 Z'], ['vader', 'M84,315 C84,328 86,342 88,352 C93,344 93,326 88.5,312.5 C86.5,312.5 85,313 84,315 Z']]
@@ -394,7 +401,7 @@ const GM_DEFS = '<defs><linearGradient id="gmB" x1="0" y1="0" x2="0" y2="1"><sto
 // Toningarna ligger en gång i bakgrundslagret, som aldrig ritas om
 $('.ambient').insertAdjacentHTML('beforeend', `<svg class="gmdefs" aria-hidden="true">${GM_DEFS}</svg>`);
 const glMir = (d, c) => `<path class="${c}" d="${d}"/><path class="${c}" d="${d}" transform="matrix(-1 0 0 1 200 0)"/>`;
-const glSvg = (side, cnt) => `<svg class="gm" viewBox="26 4 148 402" aria-hidden="true"><ellipse class="b" cx="100" cy="32" rx="18" ry="24"/>${glMir(GM_BASE, 'b')}`
+const glSvg = (side, cnt) => `<svg class="gm" viewBox="16 4 168 402" aria-hidden="true"><ellipse class="b" cx="100" cy="32" rx="18" ry="24"/>${glMir(GM_BASE, 'b')}`
   + GM[side].map(([m, d]) => glMir(d, 'm' + Math.min(2, cnt[m] || 0))).join('') + '</svg>';
 const glBodies = cnt => `<div class="gbody"><span>${glSvg('fram', cnt)}<small>Fram</small></span><span>${glSvg('bak', cnt)}<small>Bak</small></span></div>`;
 const GL_KEY = '<div class="glkey"><span><i class="k2"></i>2+ övningar</span><span><i class="k1"></i>1 övning</span><span><i class="k0"></i>ingen</span></div>';
@@ -405,7 +412,6 @@ const gymPasses = () => store.get('gymPass', []);
 const exMuscles = n => store.get('gymEx', {})[n] || GYM_EX[n] || [];
 const saveCur = () => store.set('gymCur', gymCur);
 const glNum = v => parseFloat(String(v).replace(',', '.')) || 0;
-const glHm = t => new Date(t).toLocaleTimeString('sv', { hour: '2-digit', minute: '2-digit' });
 const glDay = t => { const d = new Date(t), n = Math.round((new Date().setHours(12) - new Date(t).setHours(12)) / 864e5);
   return n === 0 ? 'idag' : n === 1 ? 'igår' : `${WDAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`; };
 // Muskelkartan: varje loggad övning med minst ett avbockat set räknas en gång per muskel och pass,
@@ -508,24 +514,22 @@ function glRecHtml() {
           return `<div class="glrr ${r ? '' : 'no'}"><span><b>${esc(n)}</b><small>${r ? `${r.kg ? `${r.reps} reps · ` : ''}${glDay(r.t)}` : 'Inte loggad än'}</small></span>
             <em>${!r ? '–' : r.kg ? `${glKg(r.kg)} kg` : `${r.reps} reps`}</em></div>`; }).join('')}</div></div>`; }).join('');
 }
-function glHomeHtml() {
-  const ps = gymPasses(), tp = gymTpls();
-  const last = id => ps.slice().reverse().find(p => p.tpl === id);
-  return (gymCur ? `<button class="glnow glresume" data-act="resume"><span><b>${esc(gymCur.name)} pågår</b><small>Startat ${glHm(gymCur.t)} · ${glProg().done} av ${glProg().all} set klara</small></span><em>Fortsätt</em></button>` : '')
-    + `<div class="card glass glmap">${glBodies(muscleCounts([...ps, gymCur]))}${GL_KEY}</div>
-    <button class="card glass glrecbtn" data-act="rec"><span><b>🏆 Rekordbok</b><small>Ditt max i alla övningar</small></span><span class="chev">❯</span></button>
-    <div class="shophead glhd">Mallar<button data-act="newtpl">+ Ny mall</button></div>
-    ${tp.map(t => { const l = last(t.id); return `<div class="card glass glitem"><button class="gltb" data-act="start" data-id="${esc(t.id)}"><b>${esc(t.name)}</b>
+function glTplHtml() {
+  const ps = gymPasses(), last = id => ps.slice().reverse().find(p => p.tpl === id);
+  return `${gymTpls().map(t => { const l = last(t.id); return `<div class="card glass glitem"><button class="gltb" data-act="start" data-id="${esc(t.id)}"><b>${esc(t.name)}</b>
       <small>${t.ex.length} ${t.ex.length === 1 ? 'övning' : 'övningar'}${l ? ` · senast ${glDay(l.t)}` : ''}</small><small class="gl2">${t.ex.map(x => esc(x.n)).join(' · ') || 'Inga övningar'}</small></button>
       <button class="glpill" data-act="edittpl" data-id="${esc(t.id)}">Ändra</button></div>`; }).join('')}
-    <button class="shopclear glass" data-act="start" data-id="">Starta tomt pass</button>
-    <div class="shophead">Historik</div>
-    ${ps.length ? ps.slice(-30).reverse().map(p => { const sets = p.ex.reduce((a, x) => a + x.sets.length, 0), vol = p.ex.reduce((a, x) => a + x.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0);
+    <div class="glrow glfoot"><button class="shopclear glass" data-act="newtpl">+ Ny mall</button><button class="shopclear glass" data-act="start" data-id="">Tomt pass</button></div>
+    ${ps.length ? `<button class="card glass tventry glhist" data-act="hist"><span class="art">${I.clock}</span><span class="tvsum"><span class="name">Historik</span><span class="meta">${ps.length} pass</span></span><span class="chev">❯</span></button>` : ''}`;
+}
+function glHistHtml() {
+  const ps = gymPasses();
+  return ps.length ? ps.slice(-30).reverse().map(p => { const sets = p.ex.reduce((a, x) => a + x.sets.length, 0), vol = p.ex.reduce((a, x) => a + x.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0);
       const d = new Date(p.t), min = p.end ? Math.round((p.end - p.t) / 6e4) : 0;
       return `<div class="card glass glitem bk"><span class="day"><small>${WDAYS[d.getDay()]}</small><b>${d.getDate()}/${d.getMonth() + 1}</b></span><span class="gltb"><b>${esc(p.name)}</b>
         <small>${sets} set · ${Math.round(vol).toLocaleString('sv')} kg${min > 4 && min < 300 ? ` · ${min} min` : ''}</small>
         <small class="gl2">${p.ex.map(x => `${x.sets.length} × ${esc(x.n)}`).join(', ')}</small></span><button class="glx" data-act="delpass" data-id="${p.id}" aria-label="Ta bort passet">×</button></div>`; }).join('')
-      : '<div class="shopempty">Inga pass loggade än.</div>'}`;
+      : '<div class="shopempty">Inga pass loggade än.</div>';
 }
 const glProg = () => { const ss = gymCur ? gymCur.ex.flatMap(x => x.sets) : []; return { done: ss.filter(s => s.ok).length, all: ss.length }; };
 const glDur = () => { const m = Math.floor((Date.now() - gymCur.t) / 6e4); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
@@ -566,15 +570,25 @@ function glEditHtml() {
     ${glAddForm()}
     <div class="glrow glfoot"><button class="shopclear glass" data-act="tplok">Spara mallen</button>${gymTpls().some(x => x.id === t.id) ? '<button class="shopclear glass gldanger" data-act="tpldel">Ta bort mallen</button>' : ''}<button class="shopclear glass" data-act="home">Avbryt</button></div>`;
 }
+/* Startsidan: muskelkartan, Starta pass, kalendern och rekordboken */
+function glHomeHtml() {
+  const last = gymPasses().at(-1), cnt = muscleCounts([...gymPasses(), gymCur]), all = Object.keys(MUSCLES), recs = Object.keys(gymRecords()).length;
+  const row = (id, icon, b, sub, end = '<span class="chev">❯</span>') => `<button class="card glass tventry" data-act="${id}"><span class="art">${I[icon]}</span>
+    <span class="tvsum"><span class="name">${b}</span><span class="meta">${sub}</span></span>${end}</button>`;
+  return '<div class="glhome">' + `<div class="card glass glcard"><div class="glhead"><b>Muskler</b><span>${all.filter(m => cnt[m]).length} av ${all.length} tränade senaste 7 dagarna</span></div>${glBodies(cnt)}${GL_KEY}</div>
+    ${gymCur ? row('pass', 'gym', `${esc(gymCur.name)} pågår`, `${glProg().done} av ${glProg().all} set klara`, '<em class="glgo">Fortsätt</em>')
+      : row('tpl', 'gym', 'Starta pass', last ? `Senast ${esc(last.name)} ${glDay(last.t)}` : 'Välj Push, Pull eller Legs')}`
+    + glCalHtml() + row('rec', 'trophy', 'Rekordbok', recs ? `${recs} ${recs === 1 ? 'övning' : 'övningar'} med rekord` : 'Fylls på när du loggar pass') + '</div>' + GL_FOOT;
+}
 function renderGymMode() {
   if (gymView === 'pass' && !gymCur) gymView = 'home';
   $('#closeGym').hidden = gymView === 'home';
-  $('#gymTitle').textContent = { pass: 'Pass', edit: 'Mall', rec: 'Rekordbok' }[gymView] || 'Träningslogg';
-  $('#gymBody').innerHTML = gymView === 'pass' ? glPassHtml() : gymView === 'edit' ? glEditHtml() : gymView === 'rec' ? glRecHtml() : glCalHtml() + glHomeHtml() + GL_FOOT;
+  $('#gymTitle').textContent = { home: 'Träningslogg', pass: 'Pass', edit: 'Mall', rec: 'Rekordbok', hist: 'Historik' }[gymView] || 'Starta pass';
+  $('#gymBody').innerHTML = gymView === 'home' ? glHomeHtml() : gymView === 'pass' ? glPassHtml() : gymView === 'edit' ? glEditHtml() : gymView === 'rec' ? glRecHtml() : gymView === 'hist' ? glHistHtml() : glTplHtml();
   glAddSel = [];
   addHaptics($('#gymBody'));
 }
-$('#closeGym').onclick = () => { gymView = 'home'; renderGymMode(); window.scrollTo(0, 0); };
+$('#closeGym').onclick = () => { gymView = gymView === 'edit' || gymView === 'hist' ? 'tpl' : 'home'; renderGymMode(); window.scrollTo(0, 0); };
 $('#gymBody').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, ei = +b.closest('[data-e]')?.dataset.e, list = gymView === 'edit' ? gymEdit?.ex : gymCur?.ex;
@@ -600,7 +614,7 @@ $('#gymBody').addEventListener('click', e => {
   else if (a === 'start') {
     if (gymCur && !confirm(`Du har ett pågående pass (${gymCur.name}). Släng det och starta ett nytt?`)) return;
     startPass(gymTpls().find(t => t.id === b.dataset.id));
-  } else if (a === 'resume') gymView = 'pass';
+  }
   else if (a === 'finish') finishPass();
   else if (a === 'cancel') { if (!confirm('Släng passet? Inget sparas.')) return; gymCur = null; saveCur(); gymView = 'home'; stopRest(); }
   else if (a === 'addset') { const x = gymCur.ex[ei]; x.sets.push({ kg: x.sets.at(-1)?.kg || '', reps: '', ok: false }); saveCur(); }
@@ -615,13 +629,14 @@ $('#gymBody').addEventListener('click', e => {
   else if (a === 'tplok') {
     if (!gymEdit.name.trim()) return toast('Ge mallen ett namn');
     const tp = gymTpls(), i = tp.findIndex(t => t.id === gymEdit.id);
-    store.set('gymTpl', i < 0 ? [...tp, gymEdit] : tp.map((t, n) => n === i ? gymEdit : t)); gymView = 'home'; toast('Mallen är sparad');
-  } else if (a === 'tpldel') { if (!confirm(`Ta bort mallen ${gymEdit.name}?`)) return; store.set('gymTpl', gymTpls().filter(t => t.id !== gymEdit.id)); gymView = 'home'; }
-  else if (a === 'home') gymView = 'home';
+    store.set('gymTpl', i < 0 ? [...tp, gymEdit] : tp.map((t, n) => n === i ? gymEdit : t)); gymView = 'tpl'; toast('Mallen är sparad');
+  } else if (a === 'tpldel') { if (!confirm(`Ta bort mallen ${gymEdit.name}?`)) return; store.set('gymTpl', gymTpls().filter(t => t.id !== gymEdit.id)); gymView = 'tpl'; }
+  else if (a === 'home') gymView = 'tpl';
+  else if (a === 'pass' || a === 'tpl' || a === 'rec') gymView = a;
   else if (a === 'cal') calOpen = !calOpen;
   else if (a === 'share') return share('Träningslogg', 'Testa min träningslogg!', APP_URL);
   else if (a === 'feedback') return share('Feedback', `Feedback på Träningslogg ${APP_VERSION}\n\nBra: \nMindre bra: \nSaknas: `);
-  else if (a === 'rec') { gymView = 'rec'; renderGymMode(); return window.scrollTo(0, 0); }
+  else if (a === 'hist') gymView = 'hist';
   else if (a === 'cat') {                               // fäll ihop/ut en kategori i rekordboken (sparas)
     const c = b.dataset.c, card = b.closest('.glrec'), shut = !card.classList.contains('shut');
     glRecShut = shut ? [...glRecShut, c] : glRecShut.filter(x => x !== c); store.set('gymRecShut', glRecShut);
@@ -629,7 +644,7 @@ $('#gymBody').addEventListener('click', e => {
   }
   else return;
   renderGymMode();
-  if (a === 'start' || a === 'resume' || a === 'finish' || a === 'cancel') window.scrollTo(0, 0);
+  if (['start', 'hist', 'pass', 'tpl', 'rec', 'finish', 'cancel'].includes(a)) window.scrollTo(0, 0);
 });
 $('#gymBody').addEventListener('input', e => {
   const i = e.target, ei = +i.closest('[data-e]')?.dataset.e;

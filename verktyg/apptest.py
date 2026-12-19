@@ -1,0 +1,70 @@
+"""Kör appen i Edge (headless) och testar att den inte är trasig. Inget behöver installeras.
+   python verktyg/apptest.py [--ios]     avslutar med 0 om allt är ok"""
+import http.server, pathlib, subprocess, sys, tempfile, time
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+SRC = pathlib.Path(__file__).parent.parent / "index.html"
+FANGA = "<script>window.__fel=[];addEventListener('error',e=>__fel.push(e.message+' rad '+e.lineno));addEventListener('unhandledrejection',e=>__fel.push('promise: '+e.reason));</script>"
+TESTER = r"""<script>setTimeout(()=>{
+  const ut=[]; const t=(namn,f)=>{try{const r=f();ut.push((r===true?'OK   ':'FEL  ')+namn+(r===true?'':' -> '+JSON.stringify(r)));}catch(e){ut.push('FEL  '+namn+' -> '+e);}};
+  t('inga JavaScript-fel', ()=>__fel.length?__fel:true);
+  t('första starten: mallar, karta och kalender ritas', ()=>{const x=$('#gymBody').innerText;return /Push/.test(x)&&/Pull/.test(x)&&/Legs/.test(x)&&/Inga pass loggade/.test(x)&&document.querySelectorAll('#gymBody svg.gm').length===2&&$('#closeGym').hidden||x;});
+  t('streak: 3 pass på 7 dagar = 1, sex pass = 2, för långsamt = 0', ()=>{const d=a=>a.map(n=>'2026-03-'+String(n).padStart(2,'0'));const r=[gymStreak(d([1,3,5]),'2026-03-06'),gymStreak(d([1,2,3,5,6,7]),'2026-03-08'),gymStreak(d([1,6,12]),'2026-03-12'),gymStreak([], '2026-03-01')];return r.join()==='1,2,0,0'||r;});
+  t('sparat pass syns i historik, kalender och statistik', ()=>{startPass(GYM_TPL[0]);renderGymMode();document.querySelector('#gymBody [data-f=kg]').value='60';gymCur.ex[0].sets[0].kg='60';document.querySelector('#gymBody [data-act=ok]').click();
+    window.confirm=()=>true;document.querySelector('#gymBody [data-act=finish]').click();document.querySelector('[data-act=cal]').click();
+    const x=$('#gymBody').innerText,r=[gymPasses().length,document.querySelectorAll('.gstats b')[0].textContent,!!document.querySelector('.ggrid i.now.g1'),/1 × Bench Press/.test(x)];localStorage.removeItem('traningslogg.gymPass');calOpen=false;renderGymMode();
+    return r.join()==='1,1,true,true'||r;});
+  t('tillbaka från rekordboken', ()=>{document.querySelector('[data-act=rec]').click();const a=!$('#closeGym').hidden&&$('#gymTitle').textContent==='Rekordbok';$('#closeGym').click();return a&&$('#closeGym').hidden;});
+  // Träningslogg: muskelkartan färgas efter antal övningar senaste 7 dagarna, mallen startar ett pass
+  const ex=(n,m,ok=true)=>({n,m,sets:[{kg:50,reps:8,ok}]}), nu7=Date.now();
+  const mc=muscleCounts([{t:nu7-864e5,ex:[ex('Bench Press',['brost','triceps']),ex('Cable Crossover',['brost']),ex('Dips',['triceps'],false)]},
+    {t:nu7-8*864e5,ex:[ex('Squat',['framlar'])]}],nu7);
+  t('träningslogg: 2 övningar = grönt, 1 = orange, gammalt räknas inte', ()=>mc.brost===2&&mc.triceps===1&&!mc.framlar||mc);
+  t('träningslogg: Push-mallen startar ett pass', ()=>{const g=gymCur;startPass(GYM_TPL[0]);const ok=gymCur.ex.length===6&&gymCur.ex[0].m.includes('brost');gymCur=g;saveCur();return ok||gymCur;});
+  t('träningslogg: avbockat set startar 2 min vila', ()=>{const g=gymCur;startPass(GYM_TPL[1]);renderGymMode();document.querySelector('#gymBody [data-act=ok]').click();
+    const ok=glRest&&Math.round((glRest.end-Date.now())/1000)===120&&$('#glRest').classList.contains('on');stopRest();gymCur=g;saveCur();gymView='home';return ok||glRest;});
+  t('träningslogg: förra passets vikt ligger inne och rekordboken sorterar rätt', ()=>{const gp=localStorage.getItem('traningslogg.gymPass');
+    store.set('gymPass',[{id:1,t:Date.now()-864e5,name:'Push',tpl:'push',ex:[{n:'Bench Press',m:['brost'],sets:[{kg:80,reps:8,ok:true},{kg:82.5,reps:5,ok:true}]},{n:'Dips',m:['brost','triceps'],sets:[{kg:0,reps:12,ok:true}]}]}]);
+    const ns=glNewSets('Bench Press',3), r=gymRecords(), h=glRecHtml(), cats=[...h.matchAll(/data-c="([^"]+)"/g)].map(x=>x[1]);
+    if(gp==null)localStorage.removeItem('traningslogg.gymPass');else localStorage.setItem('traningslogg.gymPass',gp);
+    return ns.map(s=>s.kg).join('|')==='80|82,5|82,5'&&r['Bench Press'].kg===82.5&&r.Dips.reps===12&&cats.slice(0,5).join()==='Bröst,Rygg,Biceps,Triceps,Ben'||[ns,r,cats];});
+  t('övningslistan: 300+ övningar, 1-3 giltiga muskler, inga dubletter', ()=>{const n=Object.keys(GYM_EX),k=n.map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,''));
+    return n.length>=300&&n.every(x=>GYM_EX[x].length>=1&&GYM_EX[x].length<=3&&GYM_EX[x].every(m=>MUSCLES[m]))&&new Set(k).size===k.length||n.length;});
+  t('övningslistan: alla mallars övningar finns', ()=>{const f=GYM_TPL.flatMap(x=>x.ex).filter(x=>!GYM_EX[x.n]);return !f.length||f;});
+  t('övningssökning på namn, svenska och muskel', ()=>{const s=exSearch;const r=[s('bänkpress')[0],s('bänkpress med hantlar')[0],s('pullup').includes('Pull-Up'),s('marklyft').includes('Deadlift'),s('vader').includes('Seated Calf Raise'),s('bröst').includes('Pec Deck'),s('rygg').includes('Lat Pulldown'),s('zzz').length];
+    return JSON.stringify(r)===JSON.stringify(['Bench Press','Dumbbell Bench Press',true,true,true,true,true,0])||r;});
+  t('övning läggs till från förslag, och egen övning frågar efter muskler', ()=>{const g=gymCur,ge=localStorage.getItem('traningslogg.'+'gymEx');startPass(null);renderGymMode();
+    const skriv=v=>{const i=$('#glAddName');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));};
+    skriv('hammer curl');$('#glSug [data-n="Hammer Curl"]').click();const a=JSON.stringify(gymCur.ex[0].m);
+    skriv('Curl');$('#glAdd').requestSubmit();const fragar=gymCur.ex.length===1&&!$('#glAddChips').hidden;
+    $('#glAddChips [data-m=biceps]').click();$('#glAdd').requestSubmit();const b=gymCur.ex[1]?.n+gymCur.ex[1]?.m;
+    skriv('bench press');$('#glAdd').requestSubmit();const c=gymCur.ex[2]?.n;
+    if(ge==null)localStorage.removeItem('traningslogg.'+'gymEx');else localStorage.setItem('traningslogg.'+'gymEx',ge);gymCur=g;saveCur();gymView='home';renderGymMode();
+    return a==='["biceps","underarm"]'&&fragar&&b==='Curlbiceps'&&c==='Bench Press'||[a,fragar,b,c];});
+  t('rekordboken visar bara övningar som används', ()=>{const n=(glRecHtml().match(/class="glrr/g)||[]).length;return n>0&&n<60||n;});
+
+  // iPhone: den osynliga haptiketiketten ovanpå knapparna får inte svälja trycken
+  t('iPhone: plusknappen skickar formuläret och förslag går att trycka på', ()=>{ if(!IS_IOS) return true;
+    startPass(null);renderGymMode();const i=$('#glAddName');i.value='Deadlift';addHaptics();const lab=document.querySelector('#glAdd .hx');if(!lab)return 'ingen etikett';
+    let sub=0;$('#glAdd').requestSubmit=()=>sub++;lab.click();const st=window.setTimeout;
+    i.value='dips';i.dispatchEvent(new Event('input',{bubbles:true}));addHaptics();document.querySelector('#glSug .hx').click();const n=gymCur.ex.length;gymCur=null;saveCur();gymView='home';renderGymMode();return n===1||n;});
+  fetch('http://127.0.0.1:%PORT%/',{method:'POST',mode:'no-cors',body:ut.join('\n')});
+},1500);</script>"""
+s = SRC.read_text(encoding="utf-8")
+if "--ios" in sys.argv:
+    s = s.replace("const IS_IOS = ", "const IS_IOS = true || ", 1)
+s = s.replace("<head>", "<head>" + FANGA, 1).replace("</body>", TESTER + "</body>") 
+svar = []
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        svar.append(self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8")); self.send_response(204); self.end_headers()
+    def log_message(self, *a): pass
+srv = http.server.HTTPServer(("127.0.0.1", 0), H); srv.timeout = 1
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # Edge på Windows skriver inget till stdout -> sidan rapporterar hit
+    f = pathlib.Path(tmp) / "app.html"; f.write_text(s.replace("%PORT%", str(srv.server_port)), encoding="utf-8")
+    subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp}\\profil",
+                      "--timeout=15000", f"--screenshot={tmp}\\s.png", "--virtual-time-budget=8000", f.as_uri()])
+    slut = time.time() + 40
+    while not svar and time.time() < slut: srv.handle_request()
+res = svar[0] if svar else "FEL  appen startade inte (inget svar)"
+sys.stdout.reconfigure(encoding="utf-8"); print(res)
+sys.exit(1 if "FEL  " in res else 0)

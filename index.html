@@ -238,7 +238,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 <div class="toast glass" id="toast"></div>
 
 <script>
-const APP_VERSION = '1.1.1', APP_URL = new URL('./', location.href).href;
+const APP_VERSION = '1.1.2', APP_URL = new URL('./', location.href).href;
 const $ = s => document.querySelector(s);
 const WDAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
 // Eget prefix: alla sidor på samma github.io-adress delar localStorage
@@ -435,10 +435,12 @@ function startPass(tpl) {
     ex: (tpl?.ex || []).map(e => ({ n: e.n, r: e.r, note: e.note || '', m: exMuscles(e.n), sets: glNewSets(e.n, +e.s || 1) })) };
   saveCur(); gymView = 'pass';
 }
+// Det som är avbockat i det pågående passet
+const glDone = () => gymCur ? gymCur.ex.map(x => ({ n: x.n, m: x.m, sets: x.sets.filter(s => s.ok).map(s => ({ kg: glNum(s.kg), reps: glNum(s.reps), ok: true })) })).filter(x => x.sets.length) : [];
 function finishPass() {
-  const ex = gymCur.ex.map(x => ({ n: x.n, m: x.m, sets: x.sets.filter(s => s.ok).map(s => ({ kg: glNum(s.kg), reps: glNum(s.reps), ok: true })) })).filter(x => x.sets.length);
+  const ex = glDone();
   if (!ex.length && !confirm('Inga set är avbockade. Avsluta utan att spara?')) return;
-  const before = gymRecords(), prs = ex.filter(x => { const r = before[x.n], b = glBest(x.sets); return r && (b.kg > r.kg || (b.kg === r.kg && b.reps > r.reps)); });
+  const before = gymRecords(gymPasses()), prs = ex.filter(x => { const r = before[x.n], b = glBest(x.sets); return r && (b.kg > r.kg || (b.kg === r.kg && b.reps > r.reps)); });
   if (ex.length) store.set('gymPass', [...gymPasses(), { id: gymCur.t, t: gymCur.t, end: Date.now(), name: gymCur.name, tpl: gymCur.tpl, ex }].slice(-400));
   const tpl = gymTpls().find(t => t.id === gymCur.tpl);
   // Ändrade övningar jämfört med mallen: fråga om mallen ska följa med
@@ -493,9 +495,10 @@ function glAddEx(n) {
 const REC_CATS = [['Bröst', ['brost']], ['Rygg', ['lats', 'ovrerygg', 'landrygg']], ['Biceps', ['biceps', 'underarm']], ['Triceps', ['triceps']],
   ['Ben', ['framlar', 'baklar', 'sate', 'vader']], ['Axlar', ['framaxel', 'sidoaxel', 'bakaxel']], ['Mage', ['mage']], ['Övrigt', []]];
 const glBest = sets => sets.reduce((b, s) => s.kg > b.kg || (s.kg === b.kg && s.reps > b.reps) ? s : b, { kg: -1, reps: 0 });
-function gymRecords() {
+// Avbockade set i det pågående passet räknas direkt, precis som i muskelkartan
+function gymRecords(passes = [...gymPasses(), { t: gymCur?.t, ex: glDone() }]) {
   const r = {};
-  gymPasses().forEach(p => p.ex.forEach(x => { const b = glBest(x.sets), o = r[x.n];
+  passes.forEach(p => p.ex.forEach(x => { const b = glBest(x.sets), o = r[x.n];
     if (b.kg >= 0 && (!o || b.kg > o.kg || (b.kg === o.kg && b.reps > o.reps))) r[x.n] = { kg: b.kg, reps: b.reps, t: p.t }; }));
   return r;
 }

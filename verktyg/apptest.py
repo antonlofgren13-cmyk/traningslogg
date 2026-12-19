@@ -44,6 +44,13 @@ TESTER = r"""<script>setTimeout(()=>{
     skriv('bench press');$('#glAdd').requestSubmit();const c=gymCur.ex[2]?.n;
     if(ge==null)localStorage.removeItem('traningslogg.'+'gymEx');else localStorage.setItem('traningslogg.'+'gymEx',ge);gymCur=g;saveCur();gymView='home';renderGymMode();
     return a==='["biceps","underarm"]'&&fragar&&b==='Curlbiceps'&&c==='Bench Press'||[a,fragar,b,c];});
+  t('rekordboken fylls på med övningar man gör: ur listan, egna, direkt och efter avslut', ()=>{const K=['gymPass','gymEx','gymTpl'],old=K.map(k=>store.get(k,null)),g=gymCur,cf=window.confirm;window.confirm=()=>false;
+    store.set('gymPass',[]);store.set('gymEx',{'Min egen press':['brost']});startPass(null);const inn=n=>{const r=[...document.querySelectorAll('#gymBody .glrr:not(.no)')].find(e=>e.querySelector('b').textContent===n);return r?r.querySelector('em').textContent:'';};
+    const visa=()=>{gymView='rec';$('#gymBody').innerHTML=glRecHtml();return [inn('Zercher Squat'),inn('Min egen press')].join('/');};
+    glAddEx('Zercher Squat');glAddEx('Min egen press');const a=visa();Object.assign(gymCur.ex[0].sets[0],{kg:'82,5',reps:'5',ok:true});Object.assign(gymCur.ex[1].sets[0],{kg:'40',reps:'8',ok:true});const b=visa();
+    finishPass();const c=visa();startPass(null);glAddEx('Zercher Squat');Object.assign(gymCur.ex[0].sets[0],{kg:'90',reps:'3',ok:true});finishPass();const d=visa(),e=/Nytt rekord: Zercher Squat/.test($('#toast').textContent);
+    K.forEach((k,i)=>old[i]===null?localStorage.removeItem('traningslogg.'+k):store.set(k,old[i]));window.confirm=cf;gymCur=g;saveCur();gymView='home';renderGymMode();
+    return [a,b,c,d,e].join()==='/,82,5 kg/40 kg,82,5 kg/40 kg,90 kg/40 kg,true'||[a,b,c,d,e];});
   t('rekordboken visar bara övningar som används', ()=>{const n=(glRecHtml().match(/class="glrr/g)||[]).length;return n>0&&n<60||n;});
 
   t('vilotimern står still när man scrollar i ett pass', ()=>{const g=gymCur;startPass(GYM_TPL[0]);renderGymMode();startRest();const el=$('#glRest'),sc=$('#gymmode');el.style.transition='none';

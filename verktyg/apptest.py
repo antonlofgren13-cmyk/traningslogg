@@ -46,6 +46,9 @@ TESTER = r"""<script>setTimeout(()=>{
     return a==='["biceps","underarm"]'&&fragar&&b==='Curlbiceps'&&c==='Bench Press'||[a,fragar,b,c];});
   t('rekordboken visar bara övningar som används', ()=>{const n=(glRecHtml().match(/class="glrr/g)||[]).length;return n>0&&n<60||n;});
 
+  t('vilotimern står still när man scrollar i ett pass', ()=>{const g=gymCur;startPass(GYM_TPL[0]);renderGymMode();startRest();const el=$('#glRest'),sc=$('#gymmode');el.style.transition='none';
+    const y=()=>Math.round(el.getBoundingClientRect().bottom);const a=y();sc.scrollTop=9999;const ner=sc.scrollTop,b=y();sc.scrollTop=0;const c=y();stopRest();el.style.transition='';gymCur=g;saveCur();gymView='home';renderGymMode();
+    return ner>100&&a===b&&b===c&&!sc.contains(el)&&innerHeight-a<60&&innerHeight-a>0||[ner,a,b,c,innerHeight];});
   // iPhone: den osynliga haptiketiketten ovanpå knapparna får inte svälja trycken
   t('iPhone: förslag går att trycka på', ()=>{ if(!IS_IOS) return true;
     startPass(null);renderGymMode();const i=$('#glAddName');i.value='Deadlift';addHaptics();const lab=document.querySelector('#glAdd .hx');if(!lab)return 'ingen etikett';

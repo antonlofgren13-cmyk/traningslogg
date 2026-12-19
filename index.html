@@ -130,6 +130,8 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:600;letter-spacing:.2px}
 .glrest.done .rt b{color:var(--green)}
 #gymBody{padding-bottom:84px}
 @keyframes glpop{50%{transform:scale(1.18)}}
+.glpage{position:fixed;inset:0;max-width:none;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;
+  padding:calc(env(safe-area-inset-top) + 14px) max(16px,calc(50% - 264px)) calc(env(safe-area-inset-bottom) + 32px)}
 .glrecsum{font-size:13px;color:var(--muted);margin:0 4px 12px}
 .glrec{padding:4px 14px}
 .glrh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--text);padding:12px 0;text-align:left}
@@ -222,21 +224,21 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="glstill">
 <div class="ambient"><i></i><i></i><i></i></div>
-<main>
+<main class="glpage" id="gymmode">
   <div class="tvhead"><button class="round glass" id="closeGym" aria-label="Tillbaka" hidden><svg viewBox="0 0 24 24"><path d="M15 5.5L8.5 12 15 18.5"/></svg></button><h1 id="gymTitle">Träningslogg</h1></div>
   <div id="gymBody"></div>
 </main>
 <div class="glrest glass" id="glRest" role="timer">
-  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" pathLength="100"/><circle class="rg" cx="24" cy="24" r="20" pathLength="100"/></svg>
-  <span class="rt"><small>Vila</small><b>2:00</b></span>
-  <button data-rest="-15" aria-label="15 sekunder kortare">−15</button><button data-rest="15" aria-label="15 sekunder längre">+15</button><button data-rest="0" class="skip">Klar</button>
+<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" pathLength="100"/><circle class="rg" cx="24" cy="24" r="20" pathLength="100"/></svg>
+<span class="rt"><small>Vila</small><b>2:00</b></span>
+<button data-rest="-15" aria-label="15 sekunder kortare">−15</button><button data-rest="15" aria-label="15 sekunder längre">+15</button><button data-rest="0" class="skip">Klar</button>
 </div>
 <div class="toast glass" id="toast"></div>
 
 <script>
-const APP_VERSION = '1.1.0', APP_URL = new URL('./', location.href).href;
+const APP_VERSION = '1.1.1', APP_URL = new URL('./', location.href).href;
 const $ = s => document.querySelector(s);
 const WDAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
 // Eget prefix: alla sidor på samma github.io-adress delar localStorage
@@ -570,6 +572,9 @@ function glEditHtml() {
     ${glAddForm()}
     <div class="glrow glfoot"><button class="shopclear glass" data-act="tplok">Spara mallen</button>${gymTpls().some(x => x.id === t.id) ? '<button class="shopclear glass gldanger" data-act="tpldel">Ta bort mallen</button>' : ''}<button class="shopclear glass" data-act="home">Avbryt</button></div>`;
 }
+const glTop = () => { $('#gymmode').scrollTop = 0; };
+// När tangentbordet stängs kan iPhone lämna sidan lite förskjuten – lägg den rätt igen
+$('#gymmode').addEventListener('focusout', () => setTimeout(() => !document.activeElement?.closest('#gymmode input') && window.scrollTo(0, 0), 60));
 /* Startsidan: muskelkartan, Starta pass, kalendern och rekordboken */
 function glHomeHtml() {
   const last = gymPasses().at(-1), cnt = muscleCounts([...gymPasses(), gymCur]), all = Object.keys(MUSCLES), recs = Object.keys(gymRecords()).length;
@@ -588,7 +593,7 @@ function renderGymMode() {
   glAddSel = [];
   addHaptics($('#gymBody'));
 }
-$('#closeGym').onclick = () => { gymView = gymView === 'edit' || gymView === 'hist' ? 'tpl' : 'home'; renderGymMode(); window.scrollTo(0, 0); };
+$('#closeGym').onclick = () => { gymView = gymView === 'edit' || gymView === 'hist' ? 'tpl' : 'home'; renderGymMode(); glTop(); };
 $('#gymBody').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, ei = +b.closest('[data-e]')?.dataset.e, list = gymView === 'edit' ? gymEdit?.ex : gymCur?.ex;
@@ -644,7 +649,7 @@ $('#gymBody').addEventListener('click', e => {
   }
   else return;
   renderGymMode();
-  if (['start', 'hist', 'pass', 'tpl', 'rec', 'finish', 'cancel'].includes(a)) window.scrollTo(0, 0);
+  if (['start', 'hist', 'pass', 'tpl', 'rec', 'finish', 'cancel'].includes(a)) glTop();
 });
 $('#gymBody').addEventListener('input', e => {
   const i = e.target, ei = +i.closest('[data-e]')?.dataset.e;

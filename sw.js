@@ -1,5 +1,5 @@
 // Gör att appen fungerar utan internet. Höj versionen när någon fil ändras.
-const CACHE = 'traningslogg-v2';
+const CACHE = 'traningslogg-v3';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil((async () => {

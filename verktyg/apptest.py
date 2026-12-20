@@ -97,11 +97,13 @@ class H(http.server.BaseHTTPRequestHandler):
 srv = http.server.HTTPServer(("127.0.0.1", 0), H); srv.timeout = 1
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # Edge på Windows skriver inget till stdout -> sidan rapporterar hit
     f = pathlib.Path(tmp) / "app.html"; f.write_text(s.replace("%PORT%", str(srv.server_port)), encoding="utf-8")
-    p = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--touch-events=enabled", "--window-size=390,844", f"--user-data-dir={tmp}\\profil", "--remote-debugging-port=0", f.as_uri()],
+    subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--touch-events=enabled", "--window-size=390,844", f"--user-data-dir={tmp}\\profil", "--remote-debugging-port=0", f.as_uri()],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     slut = time.time() + 60
     while not svar and time.time() < slut: srv.handle_request()
-    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+    # Edge byter process-id när den startar, så stäng på testets egen profilmapp
+    subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*" + pathlib.Path(tmp).name
+                    + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], capture_output=True)
 res = svar[0] if svar else "FEL  appen startade inte (inget svar)"
 sys.stdout.reconfigure(encoding="utf-8"); print(res)
 sys.exit(1 if "FEL  " in res else 0)

@@ -12,7 +12,7 @@ Svep i sidled mellan flikarna. Svep åt höger går tillbaka när du har öppnat
 - **Mat:** dagbok med kalorier och näring, 2 600 livsmedel, streckkod, recept, veckomeny med inköpslista, vatten, Matpoäng och fasta
 - **Jag:** vikt och mått, inställningar och säkerhetskopia
 
-Ett set får märket PR när du lyfter tyngre än någonsin, gör fler reps på en vikt du har kört förut eller når ett högre uppskattat 1RM. Första gången du kör en övning räknas inte.
+Ett set får märket PR när du lyfter tyngre än någonsin, gör fler reps på en vikt du har kört förut, slår din bästa vikt för så många reps eller når ett högre uppskattat 1RM. Första gången du kör en övning räknas inte.
 
 ## Vad som sparas
 

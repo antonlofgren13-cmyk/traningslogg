@@ -1,5 +1,5 @@
 /* Grunden: lagring, ikoner, haptik, flikar, fönster och svep */
-const APP_VERSION = '2.0.0', APP_URL = new URL('./', location.href).href;
+const APP_VERSION = '2.0.1', APP_URL = new URL('./', location.href).href;
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const WDAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'], MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 // Eget prefix: alla sidor på samma github.io-adress delar localStorage. Byt aldrig prefix eller nycklar, då försvinner allas loggar.

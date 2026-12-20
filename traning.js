@@ -15,13 +15,14 @@ const e1rm = s => !(num(s.kg) > 0) || !(num(s.reps) > 0) || num(s.reps) > 12 ? 0
 const passMin = p => { const m = Math.round((p.end - p.t) / 6e4); return m > 0 && m < 300 ? m : 0; };
 
 /* PR: inget tidigare set har både minst samma vikt och minst lika många reps, och setet är dessutom antingen
-   tyngst någonsin, flest reps på en vikt man kört förut, eller högst uppskattat 1RM. Första passet med en övning ger inga PR.
+   tyngst någonsin, flest reps på en vikt man kört förut, bästa vikten för så många reps eller högst uppskattat 1RM. Första passet med en övning ger inga PR.
    prev = alla tidigare set. Räknas alltid fram ur historiken, så det stämmer även om ett pass tas bort. */
 function prKind(prev, s) {
   const kg = num(s.kg), r = num(s.reps);
   if (s.w || !r || !prev.length || prev.some(p => p.kg >= kg && p.reps >= r)) return '';
   if (prev.every(p => p.kg < kg)) return 'Tyngsta setet';
   if (prev.some(p => p.kg === kg)) return 'Flest reps';
+  if (kg && prev.some(p => p.reps >= r)) return `Bäst för ${r} reps`;
   const e = e1rm(s); return e && prev.every(p => e1rm(p) < e) ? 'Högsta 1RM' : '';
 }
 // Historiken per övning, äldst först: namn → [{ id, t, pass, sets: [{ kg, reps, w, rpe, pr }] }]

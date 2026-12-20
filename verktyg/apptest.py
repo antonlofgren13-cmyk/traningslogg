@@ -1,73 +1,94 @@
 """Kör appen i Edge (headless) och testar att den inte är trasig. Inget behöver installeras.
    python verktyg/apptest.py [--ios]     avslutar med 0 om allt är ok"""
-import http.server, pathlib, subprocess, sys, tempfile, time
+import http.server, pathlib, re, subprocess, sys, tempfile, time
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-SRC = pathlib.Path(__file__).parent.parent / "index.html"
+ROT = pathlib.Path(__file__).parent.parent
 FANGA = "<script>window.__fel=[];addEventListener('error',e=>__fel.push(e.message+' rad '+e.lineno));addEventListener('unhandledrejection',e=>__fel.push('promise: '+e.reason));</script>"
-TESTER = r"""<script>setTimeout(()=>{
-  const ut=[]; const t=(namn,f)=>{try{const r=f();ut.push((r===true?'OK   ':'FEL  ')+namn+(r===true?'':' -> '+JSON.stringify(r)));}catch(e){ut.push('FEL  '+namn+' -> '+e);}};
-  t('inga JavaScript-fel', ()=>__fel.length?__fel:true);
-  t('första starten: karta, starta pass, kalender och rekord i den ordningen', ()=>{const y=['.glcard','[data-act=tpl]','.gymcard','[data-act=rec]'].map(q=>document.querySelector('#gymBody '+q));
-    return y.every((e,i)=>e&&(!i||y[i-1].compareDocumentPosition(e)&4))&&document.querySelectorAll('#gymBody svg.gm').length===2&&$('#closeGym').hidden||y.map(Boolean);});
-  t('Starta pass leder till valet, valet startar passet, och passet går att fortsätta', ()=>{const g=gymCur;const k=q=>document.querySelector('#gymBody '+q).click();k('[data-act=tpl]');const a=['Push','Pull','Legs'].every(n=>$('#gymBody').innerText.includes(n))&&$('#gymTitle').textContent==='Starta pass';
-    k('[data-act=start][data-id=pull]');const b=gymCur?.name==='Pull'&&$('#gymTitle').textContent==='Pass';$('#closeGym').click();const c=/Pull pågår/.test($('#gymBody').innerText);k('[data-act=pass]');const d=$('#gymTitle').textContent==='Pass';gymCur=g;saveCur();gymView='home';renderGymMode();return a&&b&&c&&d||[a,b,c,d];});
-  t('ändra en mall och gå tillbaka till valet', ()=>{const k=q=>document.querySelector('#gymBody '+q).click();k('[data-act=tpl]');k('[data-act=edittpl]');const a=$('#gymTitle').textContent;k('[data-act=home]');const b=$('#gymTitle').textContent;$('#closeGym').click();return a==='Mall'&&b==='Starta pass'&&$('#closeGym').hidden||[a,b];});
-  t('streak: 3 pass på 7 dagar = 1, sex pass = 2, för långsamt = 0', ()=>{const d=a=>a.map(n=>'2026-03-'+String(n).padStart(2,'0'));const r=[gymStreak(d([1,3,5]),'2026-03-06'),gymStreak(d([1,2,3,5,6,7]),'2026-03-08'),gymStreak(d([1,6,12]),'2026-03-12'),gymStreak([], '2026-03-01')];return r.join()==='1,2,0,0'||r;});
-  t('sparat pass syns i historik, kalender och statistik', ()=>{startPass(GYM_TPL[0]);renderGymMode();document.querySelector('#gymBody [data-f=kg]').value='60';gymCur.ex[0].sets[0].kg='60';document.querySelector('#gymBody [data-act=ok]').click();
-    window.confirm=()=>true;document.querySelector('#gymBody [data-act=finish]').click();document.querySelector('[data-act=cal]').click();
-    const r=[gymPasses().length,document.querySelectorAll('.gstats b')[0].textContent,!!document.querySelector('.ggrid i.now.g1')];document.querySelector('[data-act=tpl]').click();document.querySelector('[data-act=hist]').click();r.push(/1 × Bench Press/.test($('#gymBody').innerText));$('#closeGym').click();$('#closeGym').click();localStorage.removeItem('traningslogg.gymPass');calOpen=false;renderGymMode();
-    return r.join()==='1,1,true,true'||r;});
-  t('tillbaka från rekordboken', ()=>{document.querySelector('[data-act=rec]').click();const a=!$('#closeGym').hidden&&$('#gymTitle').textContent==='Rekordbok';$('#closeGym').click();return a&&$('#closeGym').hidden;});
-  // Träningslogg: muskelkartan färgas efter antal övningar senaste 7 dagarna, mallen startar ett pass
-  const ex=(n,m,ok=true)=>({n,m,sets:[{kg:50,reps:8,ok}]}), nu7=Date.now();
-  const mc=muscleCounts([{t:nu7-864e5,ex:[ex('Bench Press',['brost','triceps']),ex('Cable Crossover',['brost']),ex('Dips',['triceps'],false)]},
-    {t:nu7-8*864e5,ex:[ex('Squat',['framlar'])]}],nu7);
-  t('träningslogg: 2 övningar = grönt, 1 = orange, gammalt räknas inte', ()=>mc.brost===2&&mc.triceps===1&&!mc.framlar||mc);
-  t('träningslogg: Push-mallen startar ett pass', ()=>{const g=gymCur;startPass(GYM_TPL[0]);const ok=gymCur.ex.length===6&&gymCur.ex[0].m.includes('brost');gymCur=g;saveCur();return ok||gymCur;});
-  t('träningslogg: avbockat set startar 2 min vila', ()=>{const g=gymCur;startPass(GYM_TPL[1]);renderGymMode();document.querySelector('#gymBody [data-act=ok]').click();
-    const ok=glRest&&Math.round((glRest.end-Date.now())/1000)===120&&$('#glRest').classList.contains('on');stopRest();gymCur=g;saveCur();gymView='home';return ok||glRest;});
-  t('träningslogg: förra passets vikt ligger inne och rekordboken sorterar rätt', ()=>{const gp=localStorage.getItem('traningslogg.gymPass');
-    store.set('gymPass',[{id:1,t:Date.now()-864e5,name:'Push',tpl:'push',ex:[{n:'Bench Press',m:['brost'],sets:[{kg:80,reps:8,ok:true},{kg:82.5,reps:5,ok:true}]},{n:'Dips',m:['brost','triceps'],sets:[{kg:0,reps:12,ok:true}]}]}]);
-    const ns=glNewSets('Bench Press',3), r=gymRecords(), h=glRecHtml(), cats=[...h.matchAll(/data-c="([^"]+)"/g)].map(x=>x[1]);
-    if(gp==null)localStorage.removeItem('traningslogg.gymPass');else localStorage.setItem('traningslogg.gymPass',gp);
-    return ns.map(s=>s.kg).join('|')==='80|82,5|82,5'&&r['Bench Press'].kg===82.5&&r.Dips.reps===12&&cats.slice(0,5).join()==='Bröst,Rygg,Biceps,Triceps,Ben'||[ns,r,cats];});
-  t('övningslistan: 300+ övningar, 1-3 giltiga muskler, inga dubletter', ()=>{const n=Object.keys(GYM_EX),k=n.map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,''));
-    return n.length>=300&&n.every(x=>GYM_EX[x].length>=1&&GYM_EX[x].length<=3&&GYM_EX[x].every(m=>MUSCLES[m]))&&new Set(k).size===k.length||n.length;});
-  t('övningslistan: alla mallars övningar finns', ()=>{const f=GYM_TPL.flatMap(x=>x.ex).filter(x=>!GYM_EX[x.n]);return !f.length||f;});
-  t('övningssökning på namn, svenska och muskel', ()=>{const s=exSearch;const r=[s('bänkpress')[0],s('bänkpress med hantlar')[0],s('pullup').includes('Pull-Up'),s('marklyft').includes('Deadlift'),s('vader').includes('Seated Calf Raise'),s('bröst').includes('Pec Deck'),s('rygg').includes('Lat Pulldown'),s('zzz').length];
-    return JSON.stringify(r)===JSON.stringify(['Bench Press','Dumbbell Bench Press',true,true,true,true,true,0])||r;});
-  t('övning läggs till från förslag, och egen övning frågar efter muskler', ()=>{const g=gymCur,ge=localStorage.getItem('traningslogg.'+'gymEx');startPass(null);renderGymMode();
-    const skriv=v=>{const i=$('#glAddName');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));};
-    skriv('hammer curl');$('#glSug [data-n="Hammer Curl"]').click();const a=JSON.stringify(gymCur.ex[0].m);
-    skriv('Curl');$('#glAdd').requestSubmit();const fragar=gymCur.ex.length===1&&!$('#glAddChips').hidden;
-    $('#glAddChips [data-m=biceps]').click();$('#glAdd').requestSubmit();const b=gymCur.ex[1]?.n+gymCur.ex[1]?.m;
-    skriv('bench press');$('#glAdd').requestSubmit();const c=gymCur.ex[2]?.n;
-    if(ge==null)localStorage.removeItem('traningslogg.'+'gymEx');else localStorage.setItem('traningslogg.'+'gymEx',ge);gymCur=g;saveCur();gymView='home';renderGymMode();
-    return a==='["biceps","underarm"]'&&fragar&&b==='Curlbiceps'&&c==='Bench Press'||[a,fragar,b,c];});
-  t('rekordboken fylls på med övningar man gör: ur listan, egna, direkt och efter avslut', ()=>{const K=['gymPass','gymEx','gymTpl'],old=K.map(k=>store.get(k,null)),g=gymCur,cf=window.confirm;window.confirm=()=>false;
-    store.set('gymPass',[]);store.set('gymEx',{'Min egen press':['brost']});startPass(null);const inn=n=>{const r=[...document.querySelectorAll('#gymBody .glrr:not(.no)')].find(e=>e.querySelector('b').textContent===n);return r?r.querySelector('em').textContent:'';};
-    const visa=()=>{gymView='rec';$('#gymBody').innerHTML=glRecHtml();return [inn('Zercher Squat'),inn('Min egen press')].join('/');};
-    glAddEx('Zercher Squat');glAddEx('Min egen press');const a=visa();Object.assign(gymCur.ex[0].sets[0],{kg:'82,5',reps:'5',ok:true});Object.assign(gymCur.ex[1].sets[0],{kg:'40',reps:'8',ok:true});const b=visa();
-    finishPass();const c=visa();startPass(null);glAddEx('Zercher Squat');Object.assign(gymCur.ex[0].sets[0],{kg:'90',reps:'3',ok:true});finishPass();const d=visa(),e=/Nytt rekord: Zercher Squat/.test($('#toast').textContent);
-    K.forEach((k,i)=>old[i]===null?localStorage.removeItem('traningslogg.'+k):store.set(k,old[i]));window.confirm=cf;gymCur=g;saveCur();gymView='home';renderGymMode();
-    return [a,b,c,d,e].join()==='/,82,5 kg/40 kg,82,5 kg/40 kg,90 kg/40 kg,true'||[a,b,c,d,e];});
-  t('rekordboken visar bara övningar som används', ()=>{const n=(glRecHtml().match(/class="glrr/g)||[]).length;return n>0&&n<60||n;});
+TESTER = r"""<script>setTimeout(async()=>{
+  const ut=[], vant=ms=>new Promise(r=>setTimeout(r,ms));
+  const t=async(namn,f)=>{let r;try{r=await f();}catch(e){r=String(e&&e.stack||e).slice(0,300);}ut.push((r===true?'OK   ':'FEL  ')+namn+(r===true?'':' -> '+JSON.stringify(r)));};
+  const lika=(a,b)=>JSON.stringify(a)===JSON.stringify(b)||[a,'borde vara',b];
+  const noll=()=>{swipeDone?.();while(stack.length)drop();localStorage.clear();gymCur=null;exIdx=null;glRest=null;clearInterval(glRestT);glRestT=0;tab='gym';matD=isoDay(Date.now());laggQ='';draw();show();markTab('gym');};
+  const D=864e5, pass=(d,...ex)=>({id:Date.now()-d*D,t:Date.now()-d*D,end:Date.now()-d*D+50*6e4,name:'Push',tpl:'push',ex:ex.map(([n,...s])=>({n,m:exMuscles(n),sets:s.map(([kg,reps])=>({kg,reps,ok:true}))}))});
+  const K=q=>{const e=topEl().querySelector(q)||document.querySelector(q);if(!e)throw Error('saknas: '+q);e.click();}, txt=()=>topEl().innerText, skriv=(q,v)=>{const i=$(q);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));};
+  window.confirm=()=>true; window.prompt=()=>'Min frukost'; await matLoad;
 
-  t('vilotimern står still när man scrollar i ett pass', ()=>{const g=gymCur;startPass(GYM_TPL[0]);renderGymMode();startRest();const el=$('#glRest'),sc=$('#gymmode');el.style.transition='none';
-    const y=()=>Math.round(el.getBoundingClientRect().bottom);const a=y();sc.scrollTop=9999;const ner=sc.scrollTop,b=y();sc.scrollTop=0;const c=y();stopRest();el.style.transition='';gymCur=g;saveCur();gymView='home';renderGymMode();
-    return ner>100&&a===b&&b===c&&!sc.contains(el)&&innerHeight-a<60&&innerHeight-a>0||[ner,a,b,c,innerHeight];});
-  // iPhone: den osynliga haptiketiketten ovanpå knapparna får inte svälja trycken
-  t('iPhone: förslag går att trycka på', ()=>{ if(!IS_IOS) return true;
-    startPass(null);renderGymMode();const i=$('#glAddName');i.value='Deadlift';addHaptics();const lab=document.querySelector('#glAdd .hx');if(!lab)return 'ingen etikett';
-    $('#glAdd').requestSubmit=()=>{window.__plus=(window.__plus||0)+1;};lab.click();
-    i.value='dips';i.dispatchEvent(new Event('input',{bubbles:true}));addHaptics();document.querySelector('#glSug .hx').click();const n=gymCur.ex.length;gymCur=null;saveCur();gymView='home';renderGymMode();return n===1||n;});
-  setTimeout(()=>{ t('iPhone: plusknappen skickar formuläret en gång', ()=>!IS_IOS||window.__plus===1||String(window.__plus));
-  fetch('http://127.0.0.1:%PORT%/',{method:'POST',mode:'no-cors',body:ut.join('\n')}); }, 50);
-},1500);</script>"""
-s = SRC.read_text(encoding="utf-8")
+  await t('inga JavaScript-fel', ()=>__fel.length?__fel:true);
+  await t('fem flikar i rätt ordning och bara den valda syns', ()=>lika([$$('#tabbar button').map(b=>b.textContent.trim()),$$('.glpage').filter(e=>getComputedStyle(e).visibility==='visible').map(e=>e.id)],[['Träning','Övningar','Statistik','Mat','Jag'],['p-gym']]));
+  await t('alla flikar och fönster ritas utan loggad data', ()=>{noll();const fel=[];for(const id of PAGES){setTab(id);if(/undefined|NaN|\[object/.test(txt()))fel.push(id);}
+    for(const [v,p] of Object.entries({starta:{},program:{},schema:{},historik:{},rekord:{},ovning:{n:'Squat'},setmal:{},mal:{},rapport:{},rakna:{},naring:{},aktivitet:{},lagg:{m:'f'},skriv:{},kcal:{},egen:{},matmal:{},poang:{},fasta:{},recept:{},receptet:{id:'lax'},meny:{},inkop:{},kropp:{}})){open(v,p,false);if(/undefined|NaN|\[object/.test(txt()))fel.push(v);back(false);}return lika(fel,[]);});
+  await t('fönstren är alla testade', ()=>lika(Object.keys(VIEW).filter(v=>!'starta program schema historik rekord ovning setmal mal rapport rakna naring aktivitet lagg skriv kcal egen matmal poang fasta recept receptet meny inkop kropp pass mall loggat livs skanna'.split(' ').includes(v)),[]));
+  await t('alla knappar och fält har en funktion', ()=>{const src=[...document.scripts].map(s=>s.textContent).join('\n'),q=(re,o)=>[...new Set([...src.matchAll(re)].map(m=>m[1]))].filter(n=>!(n in o));return lika([q(/data-act="([a-z]+)"/g,ACT),q(/data-inp="([a-z]+)"/g,INP),q(/data-form="([a-z]+)"/g,FORM),q(/data-v="([a-z]+)"/g,VIEW)],[[],[],[],[]]);});
+
+  /* Svep med riktiga pekhändelser */
+  const svep=async(x0,y0,x1,y1,ms=160,el=null)=>{const m=el||document.elementFromPoint(x0,y0)||document.body,T=(x,y)=>new Touch({identifier:1,target:m,clientX:x,clientY:y});const skicka=(typ,x,y)=>{const l=typ==='touchend'?[]:[T(x,y)];m.dispatchEvent(new TouchEvent(typ,{bubbles:true,cancelable:true,touches:l,targetTouches:l,changedTouches:[T(x,y)]}));};
+    skicka('touchstart',x0,y0);for(let i=1;i<=8;i++){await vant(ms/8);skicka('touchmove',x0+(x1-x0)*i/8,y0+(y1-y0)*i/8);}skicka('touchend',x1,y1);swipeDone?.();};
+  const W=innerWidth, Y=300;
+  await t('svep åt vänster byter till nästa flik, åt höger tillbaka', async()=>{noll();await svep(W*.8,Y,W*.2,Y);const a=tab;await svep(W*.2,Y,W*.8,Y);return lika([a,tab,$('#p-gym').style.translate,$$('.side').length],['ovn','gym','',0]);});
+  await t('svep: grannsidan ligger bredvid och kapseln följer fingret', async()=>{noll();const m=document.elementFromPoint(W*.8,Y),T=x=>new Touch({identifier:1,target:m,clientX:x,clientY:Y}),s=(n,x)=>m.dispatchEvent(new TouchEvent(n,{bubbles:true,touches:n==='touchend'?[]:[T(x)],changedTouches:[T(x)]}));
+    const k0=parseFloat($('.tabsel').style.translate);s('touchstart',W*.8);s('touchmove',W*.8-20);s('touchmove',W*.8-110);const r=[$('#p-gym').getBoundingClientRect().left,$('#p-ovn').getBoundingClientRect().left-W,parseFloat($('.tabsel').style.translate)>k0];s('touchend',W*.8-110);swipeDone?.();return lika(r,[-100,-100,true]);});
+  await t('svep: uppåt byter inte flik, kort drag går tillbaka, första fliken tar emot', async()=>{noll();await svep(W*.6,500,W*.5,200);const a=tab;await svep(W*.6,Y,W*.6-40,Y,900);const b=tab;await svep(W*.2,Y,W*.9,Y);return lika([a,b,tab],['gym','gym','gym']);});
+  await t('svep åt höger går tillbaka ur ett fönster, åt vänster gör inget', async()=>{noll();open('rekord',{},false);await svep(W*.8,Y,W*.2,Y);const a=stack.length;await svep(W*.2,Y,W*.8,Y);return lika([a,stack.length,tab,document.body.className],[1,0,'gym','']);});
+  await t('svep i rader som rullar i sidled byter inte flik', async()=>{noll();setTab('ovn');await svep(W*.8,0,W*.2,0,160,$('#p-ovn .hscroll .glchip'));return lika(tab,'ovn');});
+  await t('fliken börjar alltid högst upp, fönster kommer ihåg läget under', ()=>{noll();setTab('ovn');$('#p-ovn').scrollTop=500;open('ovning',{n:'Squat'},false);back(false);const a=$('#p-ovn').scrollTop;setTab('gym');setTab('ovn');return lika([a,$('#p-ovn').scrollTop],[500,0]);});
+  await t('flikraden göms i fönster och pricken syns under ett pass', ()=>{noll();const s=()=>getComputedStyle($('#tabbar')).visibility;const a=s();open('rekord',{},false);const b=s();back(false);startPass(null);draw();const c=tabBtn('gym').classList.contains('live');noll();return lika([a,b,c],['visible','hidden',true]);});
+
+  /* PR */
+  const S=(kg,reps,w)=>({kg,reps,...(w&&{w})});
+  await t('PR: reglerna', ()=>lika([prKind([S(100,7)],S(100,8)),prKind([S(110,3)],S(100,8)),prKind([S(100,8)],S(95,8)),prKind([S(100,8)],S(100,8)),prKind([],S(100,8)),prKind([S(100,8)],S(105,1)),prKind([S(0,10)],S(0,12)),prKind([S(100,8)],S(140,8,true)),prKind([S(100,8)],S(40,20))],['Flest reps','Högsta 1RM','','','','Tyngsta setet','Flest reps','','']));
+  await t('PR: 100 kg × 8 i stället för 7 ger märke, animation och märket försvinner när setet bockas ur', ()=>{noll();store.set('gymPass',[pass(3,['Bench Press',[100,7]])]);startPass(GYM_TPL[0]);openOnly('pass');const k=$('.glex');skriv('.glex [data-f=kg]','100');skriv('.glex [data-f=reps]','8');$('.glok',k).click();
+    const a=[$$('.pr',k).length,k.classList.contains('prglow'),$('.pr',k).classList.contains('ny'),$$('.pr').length];$('.glok',k).click();const b=$$('.pr',k).length;$('.glok',k).click();skriv('.glex [data-f=reps]','7');const c=$$('.pr',k).length;skriv('.glex [data-f=reps]','9');const d=$$('.pr',k).length;stopRest();return lika([a,b,c,d],[[1,true,true,1],0,0,1]);});
+  await t('PR: sparas i historiken och övningens lista, första passet räknas inte', ()=>{noll();store.set('gymPass',[pass(9,['Squat',[100,5]]),pass(5,['Squat',[100,6],[100,6]]),pass(2,['Squat',[90,5]])]);open('ovning',{n:'Squat'},false);const r=$$('.sets',topEl()).map(s=>$$('.pr',s).length),u=txt();return lika([r,/90 kg × 5/.test(u),/100 kg × 5/.test(u)],[[0,1,0],true,true]);});
+  await t('PR: räknas om när ett pass tas bort', ()=>{noll();store.set('gymPass',[pass(9,['Squat',[100,5]]),pass(5,['Squat',[110,5]]),pass(2,['Squat',[105,5]])]);const a=exHist('Squat').map(h=>h.sets[0].pr?1:0);store.set('gymPass',gymPasses().filter((_,i)=>i!==1));return lika([a,exHist('Squat').map(h=>h.sets[0].pr?1:0)],[[0,1,0],[0,1]]);});
+
+  /* Träning */
+  await t('starta, fortsätt och avsluta ett pass', ()=>{noll();K('[data-v=starta]');const a=['Push','Pull','Legs'].every(n=>txt().includes(n));K('[data-act=start][data-id=pull]');const b=gymCur.name+topWin().v+stack.length;K('[data-act=back]');const c=/Pull pågår/.test(txt());K('[data-act=pass]');skriv('.glex [data-f=kg]','60');skriv('.glex [data-f=reps]','8');K('.glok');const d=$('#glRest').classList.contains('on')&&glRest.dur===120;K('[data-act=finish]');const e=topWin().v;K('[data-act=stang]');return lika([a,b,c,d,e,stack.length,gymPasses().length,gymPasses()[0].ex[0].sets,gymCur],[true,'Pullpass1',true,true,'loggat',0,1,[{kg:60,reps:8,ok:true}],null]);});
+  await t('gamla loggar (format från 1.x) visas överallt', ()=>{noll();const raw='[{"id":1766000000000,"t":1766000000000,"end":1766003000000,"name":"Push","tpl":"push","ex":[{"n":"Bench Press","m":["brost"],"sets":[{"kg":80,"reps":8,"ok":true}]},{"n":"Min egen","m":["biceps"],"sets":[{"kg":0,"reps":12,"ok":true}]}]}]';
+    localStorage.setItem('traningslogg.gymPass',raw);localStorage.setItem('traningslogg.gymEx','{"Min egen":["biceps"]}');localStorage.setItem('traningslogg.gymCur','null');draw();const fel=[];for(const id of PAGES){setTab(id);if(/undefined|NaN/.test(txt()))fel.push(id);}for(const [v,p] of [['historik',{}],['loggat',{id:'1766000000000'}],['rekord',{}],['ovning',{n:'Min egen'}],['rapport',{}]]){open(v,p,false);if(/undefined|NaN/.test(txt()))fel.push(v);back(false);}return lika([fel,localStorage.getItem('traningslogg.gymPass')===raw],[[],true]);});
+  await t('uppvärmning räknas inte i volym, rekord eller PR', ()=>{noll();store.set('gymPass',[pass(4,['Squat',[100,5]])]);startPass(null);glAddEx('Squat');openOnly('pass');K('[data-act=varm]');const a=gymCur.ex[0].sets.filter(s=>s.w).map(s=>s.kg+'x'+s.reps);gymCur.ex[0].sets.forEach(s=>{s.ok=true;s.reps='5';});finishPass();const p=gymPasses().at(-1);return lika([a,work(p.ex[0].sets).length,volume(p.ex[0].sets),gymRecords().Squat.kg,passPrs(p).length],[['40x8','60x5','80x3'],3,1500,100,0]);});
+  await t('förra vikten fylls i, och ökning föreslås när alla reps satt', ()=>{noll();store.set('gymPass',[pass(4,['Bench Press',[80,12],[80,12],[80,12]])]);const a=glNewSets('Bench Press',4).map(s=>s.kg),x={n:'Bench Press',r:'8–12',m:['brost'],sets:[{},{},{}]};const b=nextKg(x);store.set('gymPass',[pass(4,['Bench Press',[80,12],[80,11],[80,12]])]);return lika([a,b,nextKg(x)],[['80','80','80','80'],82.5,0]);});
+  await t('mall: ändra, spara och egen övning frågar efter muskler', ()=>{noll();K('[data-v=starta]');K('[data-act=newtpl]');skriv('[data-inp=mallnamn]','Test');skriv('#glAddName','hammer curl');K('#glSug [data-n="Hammer Curl"]');skriv('#glAddName','Min grej');K('#glAddChips [data-m=biceps]');$('#glAdd').requestSubmit();K('[data-act=tplok]');const m=gymTpls().at(-1);return lika([m.name,m.ex.map(x=>x.n),exMuscles('Min grej'),topWin().v],['Test',['Hammer Curl','Min grej'],['biceps'],'starta']);});
+  await t('streak, muskelkarta och rekordbok', ()=>{noll();const d=a=>a.map(n=>'2026-03-'+String(n).padStart(2,'0'));const s=[gymStreak(d([1,3,5]),'2026-03-06'),gymStreak(d([1,2,3,5,6,7]),'2026-03-08'),gymStreak(d([1,6,12]),'2026-03-12')];store.set('gymPass',[pass(8,['Squat',[100,5]]),pass(1,['Bench Press',[80,8],[82.5,5]],['Dips',[0,12]])]);const c=muscleCounts(gymPasses());open('rekord',{},false);return lika([s,c.brost,c.framlar,gymRecords()['Bench Press'].kg,/82,5 kg/.test(txt()),/12 reps/.test(txt())],[[1,2,0],2,undefined,82.5,true,true]);});
+  await t('övningslistan: 300+, giltiga muskler, inga dubletter, mallar och program finns', ()=>{const n=Object.keys(GYM_EX),k=n.map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,''));return lika([n.length>=300,n.filter(x=>!GYM_EX[x].length||GYM_EX[x].length>3||GYM_EX[x].some(m=>!MUSCLES[m])),k.length-new Set(k).size,[...GYM_TPL.flatMap(x=>x.ex.map(e=>e.n)),...PROGRAM.flatMap(p=>p[2].map(x=>x[0]))].filter(x=>!GYM_EX[x])],[true,[],0,[]]);});
+  await t('övningssökning på namn, svenska och muskel', ()=>{const s=exSearch;return lika([s('bänkpress')[0],s('pullup').includes('Pull-Up'),s('marklyft').includes('Deadlift'),s('bröst').includes('Pec Deck'),s('zzz').length],['Bench Press',true,true,true,0]);});
+  await t('statistik: set per muskel, veckostreak, skivor och rapport', ()=>{noll();store.set('gymPass',[pass(0,['Bench Press',[100,5],[100,5]])]);const m=muscleSets(gymPasses());store.set('malPass',1);const r=[m.brost,m.triceps,weekStreak(1),plates(102.5,20).out,plates(101,20).rest];open('rapport',{},false);return lika([r,/2\s*set|set/.test(txt())],[[2,1,1,[25,15,1.25],1],true]);});
+  await t('vilotimern står still när man scrollar i ett pass', ()=>{noll();startPass(GYM_TPL[0]);openOnly('pass');startRest();const el=$('#glRest');el.style.transition='none';const y=()=>Math.round(el.getBoundingClientRect().bottom),a=y();topEl().scrollTop=9999;const n=topEl().scrollTop,b=y();stopRest();el.style.transition='';return n>100&&a===b&&innerHeight-a<60&&innerHeight-a>0||[n,a,b];});
+
+  /* Mat */
+  await t('livsmedel: 2 600 stycken, alla genvägar och recept finns', ()=>lika([FOODS.length>2600,Object.values(ALIAS).filter(n=>!foodBy(n)),RECEPT.flatMap(r=>r.ing.map(x=>x.f)).filter(n=>!foodBy(n)),FOODS.filter(f=>f.p.length!==8||f.p.some(v=>!(v>=0))).length],[true,[],[],0]));
+  await t('recepten har rimlig näring', ()=>lika(RECEPT.map(r=>[r.n,Math.round(recV(r)[0])]).filter(([,k],i)=>RECEPT[i].typ==='m'?k<300||k>950:k<90||k>650),[]));
+  await t('lågkolhydratrecept har under 25 g kolhydrater', ()=>lika(RECEPT.filter(r=>r.tagg.includes('lagkolh')&&recV(r)[2]>25).map(r=>r.n+recV(r)[2]),[]));
+  await t('sökning på livsmedel', ()=>lika(['ägg','havregryn','banan','kvarg','mjölk','kyckling','äpplen'].map(q=>foodSearch(q)[0]?.n),['Ägg kokt','Havregryn fullkorn','Banan','Kvarg naturell fett 0,2%','Mellanmjölk fett 1,5% berikad','Kyckling bröstfilé färsk stekt u. skinn','Äpple m. skal']));
+  await t('text blir rader: 2 ägg, 100 g havregryn och 1,5 dl mjölk', ()=>{const r=parseFoods('2 ägg, 100 g havregryn och 1,5 dl mjölk, en banan, qqqq');return lika([r.rows.map(x=>x.n.split(' ')[0]+x.g),r.miss],[['Ägg110','Havregryn100','Mellanmjölk150','Banan110'],['qqqq']]);});
+  await t('lägga till, ändra och ta bort i dagboken', ()=>{noll();setTab('mat');K('[data-v=lagg][data-m=f]');skriv('[data-inp=matq]','banan');K('[data-act=visa]');skriv('#livsG','200');K('[data-act=livsok]');const a=Math.round(addV(day(matD).m.f)[0]);back(false);K('[data-act=rad]');skriv('#livsG','100');$('#livsM').value='l';K('[data-act=livsok]');const b=[day(matD).m.f.length,day(matD).m.l[0].g];K('[data-act=rad]');K('[data-act=livsdel]');return lika([a,b,dayItems(day(matD)).length,stack.length],[190,[0,100],0,0]);});
+  await t('mål: formel, golv, under 18 och undervikt', ()=>{noll();const m=(p,v)=>{store.set('matProfil',p);store.set('kropp',{[isoDay(Date.now())]:{vikt:v}});return matMal();},ar=new Date().getFullYear();const a=m({kon:'m',ar:ar-25,langd:180,akt:1.375,mal:'hall'},80).kcal,b=m({kon:'k',ar:ar-60,langd:150,akt:1.2,mal:'ner',takt:.5},45).kcal,c=m({kon:'k',ar:ar-15,langd:165,akt:1.375,mal:'ner',takt:.5},60),d=m({kon:'k',ar:ar-25,langd:175,akt:1.375,mal:'ner',takt:.5},52),e=m({kon:'k',ar:ar-25,langd:175,kcal:500},70).kcal;return lika([a,b,!!c.varn,c.kcal>1800,!!d.varn,e],[2480,1200,true,true,true,1200]);});
+  await t('träning ger utrymme i kalorimålet och går att stänga av', ()=>{noll();store.set('gymPass',[pass(0,['Squat',[100,5]])]);const a=dayGoal(matD)-matMal().kcal;store.set('matProfil',{traning:false});return lika([a,dayGoal(matD)-matMal().kcal],[250,0]);});
+  await t('vatten, poäng, måltid och snabba kalorier', ()=>{noll();setTab('mat');K('[data-k=vatten][data-d="250"]');addItems('f',parseFoods('2 ägg, banan').rows);draw();K('[data-act=sparam]');const s=score();return lika([day(matD).vatten,s.tot>0&&s.tot<=100,s.delar.reduce((a,x)=>a+x[1],0),store.get('matRatter')[0].items.length,day(addDays(matD,1)).m.f.length],[250,true,100,2,0]);});
+  await t('betyg: grönt bra, godis lågt', ()=>{const b=n=>{const f=foodBy(n);return betyg(f.p,f.n);};return b('Broccoli')===5&&b('Banan')>=4&&b('Mjölkchoklad')<=2&&b('Havregryn fullkorn')>=4||[b('Broccoli'),b('Banan'),b('Mjölkchoklad'),b('Havregryn fullkorn')];});
+  await t('veckomeny och inköpslista', ()=>{noll();const fel=[];for(const k of ['',...Object.keys(TAGG)]){const m=buildMeny(k,2);if(m.d.length!==7||m.d.some(d=>!RECEPT.find(r=>r.id===d.f)||!RECEPT.find(r=>r.id===d.d)))fel.push(k);}menV=1;setMeny(buildMeny('vego',2));open('meny',{},false);open('inkop',{},false);const n=inkop().length;K('.ink');return lika([fel,n>8,inkS().klar.length],[[],true,1]);});
+  const rita=(code,w=640,brus=0)=>{const c=document.createElement('canvas');c.width=w;c.height=200;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#e8e4da';x.fillRect(0,0,w,200);const b=(d,g,r)=>{const p=EANW[d];let s='';(g?[...p].reverse():p).forEach((n,i)=>s+=String((i+(r?1:0))%2).repeat(n));return s;};let bits='101';if(code.length===13){const p=EANP[+code[0]];for(let i=1;i<7;i++)bits+=b(+code[i],p[i-1]==='G');bits+='01010';for(let i=7;i<13;i++)bits+=b(+code[i],false,true);}else{for(let i=0;i<4;i++)bits+=b(+code[i]);bits+='01010';for(let i=4;i<8;i++)bits+=b(+code[i],false,true);}bits+='101';
+    const m=w*.72/bits.length,x0=w*.14;x.fillStyle='#1c1a22';[...bits].forEach((v,i)=>v==='1'&&x.fillRect(x0+i*m,20,m,160));if(brus){const o=document.createElement('canvas');o.width=w;o.height=200;const y=o.getContext('2d',{willReadFrequently:true});y.filter='blur('+brus+'px)';y.drawImage(c,0,0);return [y,w,200];}return [x,w,200];};
+  await t('streckkod: EAN-13, EAN-8, suddigt och upp och ner, men inga påhittade koder', ()=>{const u=c=>{const [x,w,h]=rita(c),k=document.createElement('canvas');k.width=w;k.height=h;const y=k.getContext('2d',{willReadFrequently:true});y.translate(w,h);y.rotate(Math.PI);y.drawImage(x.canvas,0,0);return eanImage(y,w,h);};const tom=document.createElement('canvas');tom.width=640;tom.height=200;const z=tom.getContext('2d',{willReadFrequently:true});let s=7;for(let i=0;i<640;i++){s=s*16807%2147483647;z.fillStyle='rgb('+[s%255,s%255,s%255]+')';z.fillRect(i,0,1,200);}
+    return lika([eanImage(...rita('7310865004703')),eanImage(...rita('4006381333931')),eanImage(...rita('96385074')),eanImage(...rita('7310865004703',900,1.2)),u('7310865004703'),eanImage(z,640,200),eanOk('7310865004704')],['7310865004703','4006381333931','96385074','7310865004703','7310865004703','',false]);});
+  await t('vara från Open Food Facts tolkas rätt', ()=>lika([offFood({product_name:'Skyr',brands:['xx:arla'],serving_quantity:'170',nutriments:{'energy-kcal_100g':61,proteins_100g:'11',fat_100g:.2}}),offFood({product_name:'Tom'}),offFood({nutriments:{'energy-kcal_100g':5}})],[{n:'Skyr',b:'arla',p:[61,11,0,.2,0,0,0,0],u:170},null,null]));
+
+  /* Jag */
+  await t('säkerhetskopian avvisar skräp utan att ändra något', ()=>{noll();store.set('gymPass',[pass(1,['Squat',[100,5]])]);const a=localStorage.getItem('traningslogg.gymPass');['skräp','{}','{"app":"traningslogg","data":{"gymPass":[{"t":1}]}}','{"app":"annan","data":{}}'].forEach(restore);return localStorage.getItem('traningslogg.gymPass')===a;});
+  await t('text från användaren blir aldrig kod', ()=>{noll();const x='<img src=x onerror=__fel.push("xss")>';store.set('gymPass',[{...pass(1),name:x,ex:[{n:x,m:['brost'],sets:[{kg:1,reps:1,ok:true}]}]}]);store.set('exNote',{[x]:x});addItems('f',[{n:x,b:x,g:10,p:Array(8).fill(1)},{n:x,t:Array(8).fill(1)}]);let n=0;for(const id of PAGES){setTab(id);n+=$$('img').length;}for(const [v,p] of [['historik',{}],['rekord',{}],['ovning',{n:x}],['loggat',{id:gymPasses()[0].id}],['lagg',{m:'f'}]]){open(v,p,false);n+=$$('img').length;back(false);}return lika(n,0);});
+  await t('lagring full: passet finns kvar', ()=>{noll();startPass(null);glAddEx('Squat');Object.assign(gymCur.ex[0].sets[0],{kg:'50',reps:'5',ok:true});const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.endsWith('gymPass'))throw Error('full');return o.call(this,k,v);};finishPass();Storage.prototype.setItem=o;const r=!!gymCur&&!gymPasses().length;noll();return r;});
+  await t('iPhone: trycken går igenom den osynliga haptiketiketten', ()=>{if(!IS_IOS)return true;noll();addHaptics();const h=$('#p-gym [data-v=starta] .hx');if(!h)return 'ingen etikett';h.click();const a=topWin()?.v;addHaptics();$('#tabbar [data-tab=mat] .hx').click();const b=tab;back(false);noll();return lika([a,b],['starta','mat']);});
+  await t('iPhone: plusknappen skickar formuläret en gång', async()=>{if(!IS_IOS)return true;noll();menV=1;setMeny(buildMeny('',1));open('inkop',{},false);$('[data-form=ink] input').value='Diskmedel';addHaptics();$('[data-form=ink] .hx').click();await vant(50);return lika(inkS().egna,['Diskmedel']);});
+  await t('inget spill i sidled', ()=>{noll();const fel=[];for(const id of PAGES){setTab(id);if(tabEl(id).scrollWidth>tabEl(id).clientWidth+1)fel.push(id);}return lika(fel,[]);});
+  await t('inga fel under testerna', ()=>__fel.length?__fel:true);
+  noll();fetch('http://127.0.0.1:%PORT%/',{method:'POST',mode:'no-cors',body:ut.join('\n')});
+},600);</script>"""
+las = lambda n: (ROT / n).read_text(encoding="utf-8")
+s = las("index.html")
+s = s.replace('<link rel="stylesheet" href="style.css">', "<style>" + las("style.css") + "</style>")
+s = re.sub(r'<script src="([\w.]+)"></script>', lambda m: "<script>" + las(m[1]) + "</script>", s)
 if "--ios" in sys.argv:
-    s = s.replace("const IS_IOS = ", "const IS_IOS = true || ", 1)
-s = s.replace("<head>", "<head>" + FANGA, 1).replace("</body>", TESTER + "</body>") 
+    assert "const IS_IOS = " in s; s = s.replace("const IS_IOS = ", "const IS_IOS = true || ", 1)
+s = s.replace("<head>", "<head>" + FANGA + "<script>window.MAT_DATA=" + las("mat.json") + "</script>", 1).replace("</body>", TESTER + "</body>")
 svar = []
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
@@ -76,10 +97,11 @@ class H(http.server.BaseHTTPRequestHandler):
 srv = http.server.HTTPServer(("127.0.0.1", 0), H); srv.timeout = 1
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # Edge på Windows skriver inget till stdout -> sidan rapporterar hit
     f = pathlib.Path(tmp) / "app.html"; f.write_text(s.replace("%PORT%", str(srv.server_port)), encoding="utf-8")
-    subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp}\\profil",
-                      "--timeout=15000", f"--screenshot={tmp}\\s.png", "--virtual-time-budget=8000", f.as_uri()])
-    slut = time.time() + 40
+    p = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--touch-events=enabled", "--window-size=390,844", f"--user-data-dir={tmp}\\profil", "--remote-debugging-port=0", f.as_uri()],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    slut = time.time() + 60
     while not svar and time.time() < slut: srv.handle_request()
+    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
 res = svar[0] if svar else "FEL  appen startade inte (inget svar)"
 sys.stdout.reconfigure(encoding="utf-8"); print(res)
 sys.exit(1 if "FEL  " in res else 0)
